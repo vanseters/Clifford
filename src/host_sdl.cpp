@@ -11,6 +11,7 @@
 #include <sstream>
 #include <thread>
 
+#include "icon_data.h"
 #include "host.h"
 
 namespace host {
@@ -91,6 +92,9 @@ bool init(const std::string& title, bool headless) {
                              SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
     if (!g_win) return false;
     SDL_SetWindowMinimumSize(g_win, 320, 240);
+#ifndef __APPLE__
+    setIcon(kIconPixels, kIconSize, kIconSize);  // title bar and taskbar (the Mac uses the bundle's .icns)
+#endif
     g_ren = SDL_CreateRenderer(g_win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_TARGETTEXTURE);
     if (!g_ren) g_ren = SDL_CreateRenderer(g_win, -1, 0);
     if (!g_ren) return false;

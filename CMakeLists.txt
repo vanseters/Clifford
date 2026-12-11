@@ -37,7 +37,8 @@ elseif(APPLE)
   # Objective-C++ file picker compiled in C++ mode with -x objective-c++ (enable_language(OBJCXX) would
   # leak C++ flags onto SDL's Objective-C sources).
   set_source_files_properties(src/filepicker_mac.mm PROPERTIES LANGUAGE CXX COMPILE_OPTIONS "-xobjective-c++")
-  add_executable(Clifford MACOSX_BUNDLE ${DH_SOURCES} src/filepicker_mac.mm)
+  set_source_files_properties(res/clifford.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  add_executable(Clifford MACOSX_BUNDLE ${DH_SOURCES} src/filepicker_mac.mm res/clifford.icns)
   target_link_libraries(Clifford PRIVATE "-framework AppKit")
   set_target_properties(Clifford PROPERTIES
     OUTPUT_NAME "Clifford"
