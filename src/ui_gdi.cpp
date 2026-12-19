@@ -978,20 +978,6 @@ static void setupConv(PixelConv& cv, const Surf& src, DC* srcDC, const Surf& dst
     }
 }
 
-// Fast path for WinG-style blits: a bitmap (possibly in guest memory) copied or stretched into a DC.
-void blitBitmapToDC(DC* dst, int dx, int dy, int w, int h, GdiObj* bm, int sx, int sy, int sw, int sh) {
-    Surf ss;
-    if (!dst || !bitmapSurf(bm, ss)) return;
-    Surf ds = surfOf(dst);
-    if (!ds.ok()) return;
-    PixelConv cv;
-    setupConv(cv, ss, nullptr, ds, dst);
-    blitInto(dst, dx, dy, w, h, 0xcc0020, [&](int x, int y, bool& valid) -> uint32_t {
-        if (x < 0 || y < 0 || x >= ss.w || y >= ss.h) { valid = false; return 0; }
-        return cv(ss.get(x, y));
-    }, sw, sh, sx, sy, true);
-}
-
 // ---------------------------------------------------------------------------
 // DIBs
 struct DibInfo {

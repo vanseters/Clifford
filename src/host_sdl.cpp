@@ -64,18 +64,16 @@ static void huntStep(const uint32_t* f, int w, int h) {
 }
 static int g_lastW = 0, g_lastH = 0;
 static auto g_t0 = std::chrono::steady_clock::now();
-static double g_speed = 1.0;
 
 bool isHeadless() { return g_headless; }
 
 uint64_t ticks() {
     auto us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - g_t0).count();
-    return (uint64_t)(g_speed * (double)us / 1000.0);
+    return (uint64_t)us / 1000;
 }
 
 bool init(const std::string& title, bool headless) {
     g_headless = headless;
-    if (const char* s = getenv("CLF_SPEED")) g_speed = std::max(0.1, atof(s));
     if (headless) return SDL_Init(0) == 0;
     SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
 #ifdef SDL_HINT_WINDOWS_DPI_AWARENESS
@@ -527,15 +525,10 @@ bool audioStart(int rate, MixFn mix) {
         g_fakeRun = true;
         g_fake = std::thread([rate] {
             std::vector<int16_t> buf((size_t)rate / 50 * 2);
-            FILE* dump = getenv("CLF_WAVDUMP") ? fopen(getenv("CLF_WAVDUMP"), "wb") : nullptr;  // raw s16 stereo
             while (g_fakeRun) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(20));
-                int frames = (int)(rate / 50 * g_speed);
-                if ((int)buf.size() < frames * 2) buf.resize((size_t)frames * 2);
-                g_mix(buf.data(), frames);
-                if (dump) fwrite(buf.data(), 4, (size_t)frames, dump);
+                g_mix(buf.data(), rate / 50);
             }
-            if (dump) fclose(dump);
         });
         return true;
     }

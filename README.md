@@ -8,12 +8,20 @@ small purpose-built Windows environment: an x86 interpreter plus native versions
 and Miles Sound System functions the game uses. So Clifford, Cleo, T-Bone and the activities look, sound
 and play as they did in 2001.
 
-**You need your own CD.** Nothing from the game is included in this repository or in the downloads. On first
+![The Birdwell Island map of Clifford Learning Activities, running in the port on a Mac](docs/screenshot.jpg)
+
+*The Birdwell Island map, running on a Mac. Game artwork © 2001 Scholastic.*
+
+**Status:** tested by playing it fully on real machines: an Apple Silicon Mac (macOS) and a Windows PC. Every
+activity works except printing in the poster maker (see [Playing](#playing)).
+
+**You need your own CD.** Apart from the screenshot above, nothing from the game is included in this
+repository or in the downloads. On first
 launch the app asks for an image of your disc and copies the game files out of it.
 
 ## Download and install
 
-Get the latest build from the [Releases page](https://github.com/vanseters/Clifford/releases/latest):
+Get the latest version from the [Releases page](https://github.com/vanseters/Clifford/releases/latest):
 
 * **Mac** (Apple Silicon, macOS 11 or later): `Clifford-Mac.dmg`. Open it, drag **Clifford** into
   Applications. The first time, macOS can't verify the app: click **Done**, then **System Settings →
@@ -26,8 +34,7 @@ The warnings appear because the builds aren't signed with a paid Apple or Micros
 ## First launch
 
 Click **Choose CD image…** and pick your disc image: an `.iso` of the disc, or a `.cue` file (keep the
-matching `.bin` in the same folder). You can also drag the file onto the window. If an image with "clifford"
-in its name is in your Downloads, Desktop or Documents folder, or next to the app, it's found automatically.
+matching `.bin` in the same folder). You can also drag the file onto the window.
 
 The app copies what the original setup installed plus the game's data file from the CD, about 430 MB in
 all; after that the disc image isn't needed any more and you can move or delete it. The disc has no copy
@@ -73,6 +80,12 @@ with the players' progress in `SAVE000.IEU`. `C/WINDOWS/FONTS` holds the game's 
   unpacked from the CD's InstallShield cabinet, the ScholBroadway fonts go into the Windows fonts folder, and
   the big data file `DATA\CLIFFORD.IEF` is read from the "CD".
 
+## Reporting a problem
+
+Please [open an issue](https://github.com/vanseters/Clifford/issues/new/choose). The form asks for
+`clifford.log` from the data folder (see above), which records the port's version, which copy of the game
+was loaded and anything the port didn't handle. Please don't attach game files, disc images or saved games.
+
 ## Building from source
 
 You need CMake 3.20+ and a C++17 compiler (Xcode command line tools on the Mac, Visual Studio 2022 on
@@ -86,11 +99,14 @@ cmake --build build -j
 On Linux the same build works too; it's used for automated testing. To use system SDL2/FreeType instead of
 downloading them, add `-DDH_FETCH_DEPS=OFF`.
 
-Environment variables for testing: `CLF_DATA` (data folder), `CLF_HEADLESS=1` (no window or sound),
-`CLF_SCRIPT` (scripted input and screenshots; see `src/main.cpp`), `CLF_LOG`, `CLF_TRACE=1` (log every API
-call), `CLF_STATS=1` (speed), `CLF_WAVDUMP` (raw audio output in headless runs), `CLF_LOGWARP=1`
-(log the game's pointer moves).
-`Clifford --import <image>` imports a disc image without opening a window.
+For testing and bug-hunting there are a few environment variables: `CLF_DATA` (use another data folder),
+`CLF_HEADLESS=1` (no window or sound), `CLF_SCRIPT` (scripted mouse and keyboard input plus screenshots; the
+commands are listed at the top of `src/main.cpp`), `CLF_LOG` and `CLF_TRACE=1` (log every Windows call the
+game makes). `Clifford --import <image>` imports a disc image from the command line.
+
+**Releasing:** CI builds every push to `main`. To publish a version, raise the version in `CMakeLists.txt`
+and add its section to `CHANGELOG.md` in the same push. CI then builds the Mac and Windows downloads and
+publishes them as release `vX.Y.Z`. Pushes that don't change the version publish nothing.
 
 ## How it works
 
@@ -103,7 +119,7 @@ src/
   ui_user_core.cpp windows, messages, input                 ui_user32.cpp   the USER32 functions
   ui_gdi.cpp       DCs in 1/8/16/24/32 bpp, DIB sections    ui_font.cpp     fonts (FreeType), incl. the game's own
   ui_menu.cpp      menus                                    ui_controls.cpp buttons, edits, list boxes, scroll bars
-  ui_dialog.cpp    dialog templates, message boxes          ui_winhelp.cpp  help viewer (unused by this game)
+  ui_dialog.cpp    dialog templates, message boxes
   ddraw.cpp        DirectDraw (display mode, surfaces)      mss.cpp         Miles (MSS32) sample API + mixer
   host_sdl.cpp     window, scaling, input, audio            importer.cpp    CD image (ISO 9660, .cue/.bin) and
   welcome.cpp      first-run screen                                         InstallShield cabinet reader
@@ -119,7 +135,8 @@ palettized drawing to high colour, and MSVCRT, file mappings and an InstallShiel
 This is an unofficial fan project, not affiliated with Scholastic, ImaginEngine or Norman Bridwell's estate.
 *Clifford the Big Red Dog* is a trademark of Norman Bridwell; *Clifford the Big Red Dog: Learning
 Activities* is © 2001 Scholastic Inc. The game's program, art, sound and fonts come only from the user's
-own CD.
+own CD; the one exception is the screenshot in `docs/`, shown to illustrate the port. The app icon was made
+for this port; it isn't taken from the game.
 
 The port's source code is licensed under the GNU General Public License v3.0 (see `LICENSE`). SDL2 is used
 under the zlib license and FreeType under the FreeType License. The fonts in `fonts/` are renamed subsets of

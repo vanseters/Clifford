@@ -7,8 +7,6 @@
 //   CLF_SCRIPT=<file>   scripted input: wait <ms> | move x y | click x y [right] | down/up x y |
 //                       key <name|vk> | type <text> | shot <file.bmp> | log <msg> | quit
 //   CLF_LOG=<file>      log file (default: clifford.log in the data folder); CLF_TRACE=1 logs every API call
-//   CLF_SPEED=<x>       clock multiplier for headless runs
-//   CLF_ARGS=<args>     extra command line for the game
 #include <SDL.h>
 
 #include <cstdio>
@@ -94,12 +92,6 @@ int main(int argc, char** argv) {
         host::shutdown();
         return ok ? 0 : 1;
     }
-    if (argc >= 3 && std::string(argv[1]) == "--welcome-shot") {  // documentation/testing
-        void welcomeShot(const std::string& path, const std::string& status);
-        welcomeShot(argv[2], argc >= 4 ? argv[3] : "");
-        host::shutdown();
-        return 0;
-    }
     if (!cdImported(data)) {
         if (headless || !runWelcome(data)) { host::shutdown(); return 0; }
     }
@@ -159,7 +151,6 @@ int main(int argc, char** argv) {
         return 1;
     }
     std::string cmd = "\"" + exe + "\"";
-    if (const char* a = getenv("CLF_ARGS")) cmd += std::string(" ") + a;
     emu::setupProcess(cmd);
     emu::runDllEntryPoints();
     if (!proc.fault.empty()) {
@@ -195,7 +186,6 @@ int main(int argc, char** argv) {
         };
     } else emu::log("mouse steering hook not enabled (unexpected code at 0x4911b7)");
 
-    static bool stats = getenv("CLF_STATS") != nullptr;
     proc.periodic = [] {
         if (lastSteerPoll && emu::nowMs() - lastSteerPoll > 500) {  // the activity stopped polling
             lastSteerPoll = 0;
@@ -217,14 +207,6 @@ int main(int argc, char** argv) {
             ui::collectHostEvents();
             ui::present();
             emu::g_inPeriodic = false;
-        }
-        if (stats) {
-            static uint64_t lastT = 0, lastI = 0;
-            if (t - lastT >= 5000) {
-                emu::log("stats: %.1f M instructions/s", (double)(emu::cpu->icount - lastI) / (double)(t - lastT) / 1000.0);
-                lastT = t;
-                lastI = emu::cpu->icount;
-            }
         }
     };
     proc.run();

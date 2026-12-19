@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(Clifford VERSION 1.0.0 LANGUAGES C CXX)
+project(Clifford VERSION 1.0.3 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,7 +31,8 @@ if(WIN32)
   if(MSVC)
     set(DH_MANIFEST res/clifford.manifest)
   endif()
-  add_executable(Clifford WIN32 ${DH_SOURCES} res/clifford.rc ${DH_MANIFEST})
+  configure_file(res/clifford.rc.in ${CMAKE_CURRENT_BINARY_DIR}/clifford.rc @ONLY)
+  add_executable(Clifford WIN32 ${DH_SOURCES} ${CMAKE_CURRENT_BINARY_DIR}/clifford.rc ${DH_MANIFEST})
   target_link_libraries(Clifford PRIVATE comdlg32)
 elseif(APPLE)
   # Objective-C++ file picker compiled in C++ mode with -x objective-c++ (enable_language(OBJCXX) would

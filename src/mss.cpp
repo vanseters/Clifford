@@ -31,7 +31,6 @@ struct Sample {
     int volume = 127;
     uint32_t eob = 0, eos = 0;
     bool eobPending = false, eosPending = false;
-    bool autoFree = false;     // native stream closed by its owner: free once played out
 };
 
 static std::mutex g_mx;
@@ -107,10 +106,6 @@ void pumpAudio() {
     std::vector<std::pair<uint32_t, uint32_t>> due;
     {
         std::lock_guard<std::mutex> lk(g_mx);
-        for (auto it = g_samples.begin(); it != g_samples.end();) {
-            if (it->second.autoFree && it->second.status != SMP_PLAYING) it = g_samples.erase(it);
-            else ++it;
-        }
         for (auto& kv : g_samples) {
             if (kv.second.eobPending) {  // end of buffer comes before end of sample
                 kv.second.eobPending = false;
@@ -129,53 +124,6 @@ void pumpAudio() {
 bool g_inPeriodic = false;  // set while host events are pumped between guest instructions
 void onIdle() { if (!g_inPeriodic) pumpAudio(); }
 void pollAudio() { if (!g_inPeriodic) pumpAudio(); }
-
-// Native streams (Smacker audio) share the mixer: a stream is a sample fed with PCM from the host side.
-uint32_t mixerStreamOpen(int rate, int channels) {
-    uint32_t h = alloc(0x40);
-    std::lock_guard<std::mutex> lk(g_mx);
-    Sample& s = g_samples[h];
-    s.handle = h;
-    s.rate = s.playRate = rate;
-    s.channels = channels;
-    s.blockAlign = 2 * channels;
-    s.status = SMP_DONE;
-    s.buffered = true;
-    return h;
-}
-void mixerStreamPush(uint32_t h, const std::vector<int16_t>& pcm) {
-    std::lock_guard<std::mutex> lk(g_mx);
-    auto it = g_samples.find(h);
-    if (it == g_samples.end() || pcm.empty()) return;
-    Sample& s = it->second;
-    if (s.status != SMP_PLAYING || s.pcm.empty()) {
-        // drop what has been played, append the rest
-        size_t done = std::min(s.pcm.size(), (size_t)s.pos * (size_t)s.channels);
-        s.pcm.erase(s.pcm.begin(), s.pcm.begin() + done);
-        s.pos = 0;
-        s.pcm.insert(s.pcm.end(), pcm.begin(), pcm.end());
-        s.status = SMP_PLAYING;
-    } else {
-        s.next.insert(s.next.end(), pcm.begin(), pcm.end());
-    }
-}
-uint32_t mixerStreamQueued(uint32_t h) {  // frames not yet played
-    std::lock_guard<std::mutex> lk(g_mx);
-    auto it = g_samples.find(h);
-    if (it == g_samples.end()) return 0;
-    Sample& s = it->second;
-    size_t total = (s.status == SMP_PLAYING ? s.pcm.size() : 0) + s.next.size();
-    size_t played = s.status == SMP_PLAYING ? (size_t)s.pos * (size_t)s.channels : 0;
-    return (uint32_t)((total > played ? total - played : 0) / (size_t)std::max(1, s.channels));
-}
-void mixerStreamClose(uint32_t h, bool drain) {
-    std::lock_guard<std::mutex> lk(g_mx);
-    auto it = g_samples.find(h);
-    if (it == g_samples.end()) return;
-    if (drain && it->second.status == SMP_PLAYING) it->second.autoFree = true;
-    else g_samples.erase(it);
-}
-bool mixerStarted() { return g_driver != 0; }
 
 // IMA ADPCM (WAVE format 0x11), as Miles plays it: 4-byte header per channel, then 4-byte groups of
 // eight nibbles per channel.

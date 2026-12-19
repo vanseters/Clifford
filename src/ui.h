@@ -340,7 +340,6 @@ void setStaticColors();
 Region visibleRegion(Wnd* w, bool client);
 void invertRectDC(DC* dc, const Rect& r);
 void scrollDC(DC* dc, int dx, int dy, const Rect& scroll, const Rect& clip);
-void blitBitmapToDC(DC* dst, int dx, int dy, int w, int h, GdiObj* bm, int sx, int sy, int sw, int sh);
 
 Wnd* wndGet(uint16_t h);
 Wnd* topLevel(Wnd* w);
@@ -417,9 +416,7 @@ void registerUser32();
 void registerGdi32();
 void registerDialogApi();
 void registerComdlg32();
-void registerWinHelp();
 void userInit();
-void winHelp(const std::string& file, uint32_t cmd, uint32_t data);
 
 // standard colors (system palette indices for the 20 static colors)
 enum : uint8_t {

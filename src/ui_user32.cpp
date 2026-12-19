@@ -735,8 +735,6 @@ void registerUser32() {
         g_sys.mouseX = std::max(0, std::min(Sys::W - 1, c.i(0)));
         g_sys.mouseY = std::max(0, std::min(Sys::H - 1, c.i(1)));
         dropQueuedMouseMoves();
-        static bool logWarps = getenv("CLF_LOGWARP") != nullptr;
-        if (logWarps) emu::log("SetCursorPos(%d, %d)", c.i(0), c.i(1));
         host::warpMouse(g_sys.mouseX, g_sys.mouseY);
         return 1;
     });
@@ -993,12 +991,6 @@ void registerUser32() {
     U("CharPrevA", 2, [](Call& c) -> uint32_t { return c.a(1) > c.a(0) ? c.a(1) - 1 : c.a(0); });
     U("IsCharAlphaA", 1, [](Call& c) -> uint32_t { return isalpha((int)(c.a(0) & 0xff)) != 0; });
     U("IsCharAlphaNumericA", 1, [](Call& c) -> uint32_t { return isalnum((int)(c.a(0) & 0xff)) != 0; });
-
-    // ---- help
-    U("WinHelpA", 4, [](Call& c) -> uint32_t {
-        winHelp(g.str(c.a(1)), c.a(2), c.a(3));
-        return 1;
-    });
 
     registerMenuApi();
     registerDialogApi();
