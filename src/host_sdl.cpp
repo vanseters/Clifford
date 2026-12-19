@@ -189,6 +189,51 @@ static void toGame(int wx, int wy, int& x, int& y) {
     y = std::max(0, std::min(g_gameH - 1, y)) + g_cropY;
 }
 
+// game pixel -> window point (inverse of toGame, at the pixel centre)
+static void toWindow(int x, int y, int& wx, int& wy) {
+    int winW, winH, outW, outH;
+    SDL_GetWindowSize(g_win, &winW, &winH);
+    SDL_GetRendererOutputSize(g_ren, &outW, &outH);
+    double sx = winW ? (double)outW / winW : 1, sy = winH ? (double)outH / winH : 1;
+    double px = g_view.x + (x - g_cropX + 0.5) * g_view.w / std::max(1, g_gameW);
+    double py = g_view.y + (y - g_cropY + 0.5) * g_view.h / std::max(1, g_gameH);
+    wx = (int)std::lround(px / sx);
+    wy = (int)std::lround(py / sy);
+}
+
+// The last warp: its motion event reports exactly the requested game pixel (no rounding jitter).
+static int g_warpWX = -1, g_warpWY = -1, g_warpGX = 0, g_warpGY = 0;
+static bool g_confined = false;
+
+static void applyConfine() {
+    if (!g_win) return;
+    if (!g_confined) { SDL_SetWindowMouseRect(g_win, nullptr); return; }
+    int x0, y0, x1, y1;
+    toWindow(g_cropX, g_cropY, x0, y0);
+    toWindow(g_cropX + g_gameW - 1, g_cropY + g_gameH - 1, x1, y1);
+    SDL_Rect r{x0, y0, std::max(1, x1 - x0 + 1), std::max(1, y1 - y0 + 1)};
+    SDL_SetWindowMouseRect(g_win, &r);
+}
+
+void warpMouse(int x, int y) {
+    if (g_headless || !g_win) return;
+    if (!(SDL_GetWindowFlags(g_win) & SDL_WINDOW_INPUT_FOCUS)) return;  // never move the pointer of another app
+    int wx, wy;
+    toWindow(x, y, wx, wy);
+    SDL_FlushEvent(SDL_MOUSEMOTION);  // moves made before the warp are stale, as on Windows
+    g_warpWX = wx;
+    g_warpWY = wy;
+    g_warpGX = x;
+    g_warpGY = y;
+    SDL_WarpMouseInWindow(g_win, wx, wy);
+}
+
+void confineMouse(bool on) {
+    if (g_headless || on == g_confined) return;
+    g_confined = on;
+    applyConfine();
+}
+
 // ------------------------------------------------------------------------------- headless scripting
 struct Cmd {
     std::string op;
@@ -282,7 +327,9 @@ bool poll(Event& ev) {
             case SDL_QUIT: ev.type = Event::Quit; return true;
             case SDL_MOUSEMOTION:
                 ev.type = Event::MouseMove;
-                toGame(e.motion.x, e.motion.y, ev.x, ev.y);
+                if (e.motion.x == g_warpWX && e.motion.y == g_warpWY) { ev.x = g_warpGX; ev.y = g_warpGY; }
+                else toGame(e.motion.x, e.motion.y, ev.x, ev.y);
+                g_warpWX = g_warpWY = -1;
                 return true;
             case SDL_MOUSEBUTTONDOWN:
             case SDL_MOUSEBUTTONUP:
@@ -319,6 +366,7 @@ bool poll(Event& ev) {
             case SDL_WINDOWEVENT:
                 if (e.window.event == SDL_WINDOWEVENT_LEAVE) SDL_ShowCursor(SDL_ENABLE);
                 if (e.window.event == SDL_WINDOWEVENT_ENTER) SDL_ShowCursor(g_cursorVisible ? SDL_ENABLE : SDL_DISABLE);
+                if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED && g_confined) applyConfine();
                 continue;
         }
     }
@@ -353,7 +401,10 @@ void present(const uint32_t* argb, int w, int h) {
     // fit with the original 4:3 shape (pixels are square at 640x480)
     double scale = std::min((double)outW / w, (double)outH / h);
     int vw = (int)std::lround(w * scale), vh = (int)std::lround(h * scale);
-    g_view = {(outW - vw) / 2, (outH - vh) / 2, vw, vh};
+    SDL_Rect nv{(outW - vw) / 2, (outH - vh) / 2, vw, vh};
+    bool viewChanged = nv.x != g_view.x || nv.y != g_view.y || nv.w != g_view.w || nv.h != g_view.h;
+    g_view = nv;
+    if (viewChanged && g_confined) applyConfine();
     // "sharp bilinear": nearest-neighbour to an integer multiple, then smooth to the final size
     int k = std::max(1, (int)std::ceil(scale - 0.01));
     if (k != g_bigK) {

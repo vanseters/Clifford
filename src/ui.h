@@ -385,6 +385,9 @@ void translateMessage(const Msg& m);
 void pumpHost(int waitMs);
 void defaultPaint(Wnd* w);  // DefWindowProc's WM_PAINT
 void collectHostEvents();  // safe between guest instructions: queues host input for the next pumpHost
+void dropQueuedMouseMoves();
+// called on every GetCursorPos with the caller's return address (game-specific hooks)
+extern std::function<void(uint32_t)> g_getCursorPosHook;
 void present(bool force = false);
 void composeFrame(std::vector<uint32_t>& argb);
 void overlayCursor(std::vector<uint32_t>& argb, int w, int h);

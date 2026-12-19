@@ -726,6 +726,7 @@ void registerUser32() {
         return 1;
     });
     U("GetCursorPos", 1, [](Call& c) -> uint32_t {
+        if (g_getCursorPosHook) g_getCursorPosHook(g.rd(c.c.r[cpu::ESP]));  // return address
         g.wd(c.a(0), (uint32_t)g_sys.mouseX);
         g.wd(c.a(0) + 4, (uint32_t)g_sys.mouseY);
         return 1;
@@ -733,6 +734,10 @@ void registerUser32() {
     U("SetCursorPos", 2, [](Call& c) -> uint32_t {
         g_sys.mouseX = std::max(0, std::min(Sys::W - 1, c.i(0)));
         g_sys.mouseY = std::max(0, std::min(Sys::H - 1, c.i(1)));
+        dropQueuedMouseMoves();
+        static bool logWarps = getenv("CLF_LOGWARP") != nullptr;
+        if (logWarps) emu::log("SetCursorPos(%d, %d)", c.i(0), c.i(1));
+        host::warpMouse(g_sys.mouseX, g_sys.mouseY);
         return 1;
     });
     U("ClipCursor", 1, [](Call&) -> uint32_t { return 1; });

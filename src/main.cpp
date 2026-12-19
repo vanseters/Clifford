@@ -172,8 +172,35 @@ int main(int argc, char** argv) {
     emu::setupProcess(cmd);  // the DLL entry points ran on the same stack; start the EXE fresh
 
     host::showCursor(false);
+
+    // Mouse steering (the T-Bone maze): Clifford.exe's cursor manager polls GetCursorPos from 0x4911c6
+    // with ESI = itself; its byte +0x97 is set while an activity steers by mouse movement, re-centring
+    // the pointer with SetCursorPos whenever it gets within 40 px of the edge. While that is on, the real
+    // pointer is kept inside the game picture (the game ran full screen, so it could never leave).
+    static uint64_t lastSteerPoll = 0;
+    static const uint8_t kPollSite[] = {0x8b, 0xf1, 0xe8};                 // 0x4911b7: mov esi, ecx; call
+    static const uint8_t kPollCall[] = {0xff, 0x15, 0x24, 0xf3, 0x4f, 0x00};  // 0x4911c6: call [GetCursorPos]
+    if (emu::mem->valid(0x4911b7, 3) && !memcmp(emu::mem->ptr(0x4911b7), kPollSite, 3) &&
+        !memcmp(emu::mem->ptr(0x4911c6), kPollCall, 6)) {
+        ui::g_getCursorPosHook = [](uint32_t ret) {
+            if (ret != 0x4911cc) return;
+            uint32_t self = emu::cpu->r[cpu::ESI];
+            if (!emu::mem->valid(self + 0x97, 1)) return;
+            bool steering = emu::mem->rb(self + 0x97) != 0;
+            static bool was = false;
+            if (steering != was) emu::log("mouse steering %s", steering ? "on" : "off");
+            was = steering;
+            lastSteerPoll = steering ? emu::nowMs() : 0;
+            host::confineMouse(steering);
+        };
+    } else emu::log("mouse steering hook not enabled (unexpected code at 0x4911b7)");
+
     static bool stats = getenv("CLF_STATS") != nullptr;
     proc.periodic = [] {
+        if (lastSteerPoll && emu::nowMs() - lastSteerPoll > 500) {  // the activity stopped polling
+            lastSteerPoll = 0;
+            host::confineMouse(false);
+        }
         if (g_exitDeadline && emu::nowMs() > g_exitDeadline && !emu::quitRequested()) {
             emu::log("exit handlers did not finish (EIP %08x); quitting", emu::cpu->eip);
             emu::requestQuit(0);

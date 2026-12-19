@@ -47,6 +47,10 @@ Everything works as in the original: the mouse for everything, the keyboard to t
 The game's 640×480 screen keeps its shape at any window size; pixels are scaled sharply, with black bars in
 full screen.
 
+In T-Bone's maze you steer by moving the mouse, as on the original, where the game re-centred the
+pointer behind the scenes. The port moves your real pointer the same way and keeps it inside the game
+picture while you're steering, so it can't wander off the window.
+
 Printing (the posters and pictures) isn't supported: the game behaves as if no printer were installed.
 
 ## Where your players are kept
@@ -84,7 +88,8 @@ downloading them, add `-DDH_FETCH_DEPS=OFF`.
 
 Environment variables for testing: `CLF_DATA` (data folder), `CLF_HEADLESS=1` (no window or sound),
 `CLF_SCRIPT` (scripted input and screenshots; see `src/main.cpp`), `CLF_LOG`, `CLF_TRACE=1` (log every API
-call), `CLF_STATS=1` (speed), `CLF_WAVDUMP` (raw audio output in headless runs).
+call), `CLF_STATS=1` (speed), `CLF_WAVDUMP` (raw audio output in headless runs), `CLF_LOGWARP=1`
+(log the game's pointer moves).
 `Clifford --import <image>` imports a disc image without opening a window.
 
 ## How it works

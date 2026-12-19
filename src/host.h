@@ -31,6 +31,10 @@ void present(const uint32_t* argb, int w, int h, int cx, int cy, int cw, int ch)
 void setTitle(const std::string& t);
 void showCursor(bool show);
 void setIcon(const uint32_t* argb, int w, int h);
+// SetCursorPos: moves the real pointer to a game pixel (no-op without a window or focus)
+void warpMouse(int x, int y);
+// keeps the real pointer inside the game picture (games that steer by mouse movement and re-centre it)
+void confineMouse(bool on);
 
 // Headless testing: scripted input and screenshots (see main.cpp for the script format).
 void loadScript(const std::string& path);

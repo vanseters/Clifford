@@ -900,6 +900,14 @@ static void keyEvent(bool down, int vk, bool alt, bool repeat) {
 // Host events collected between guest instructions (see collectHostEvents), handled at the next pump.
 static std::deque<host::Event> g_deferred;
 
+std::function<void(uint32_t)> g_getCursorPosHook;
+
+// SetCursorPos: pointer moves not yet handled happened before the warp
+void dropQueuedMouseMoves() {
+    for (auto it = g_deferred.begin(); it != g_deferred.end();)
+        it = it->type == host::Event::MouseMove ? g_deferred.erase(it) : it + 1;
+}
+
 void collectHostEvents() {
     host::Event ev;
     while (host::poll(ev)) g_deferred.push_back(ev);
